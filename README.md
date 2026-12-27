@@ -75,12 +75,18 @@ copy: without it, nobody can update the app they installed.
 
 ## Licence
 
-The phone app is GPL-3.0-only, like Apps2Samsung; see `phone/LICENSE` and
-`phone/NOTICE.md`.
+Tailfin is free and open source. Anyone may use, change and share it, also
+commercially. If you share a changed version, share its source code under the same
+licence.
+
+- Tailfin itself: [GPL-3.0-or-later](LICENSE).
+- The phone app in `phone/`: GPL-3.0-only, like Apps2Samsung; see
+  `phone/LICENSE` and `phone/NOTICE.md`.
+- Bundled software keeps its own licence, see below.
 
 ## Bundled software
 
-[jellyfin-web](https://github.com/jellyfin/jellyfin-web) (GPL-2.0), `tizen.js`
+[jellyfin-web](https://github.com/jellyfin/jellyfin-web) (GPL-2.0-or-later), `tizen.js`
 from [jellyfin-tizen](https://github.com/jellyfin/jellyfin-tizen) and `webos.js`
 from [jellyfin-webos](https://github.com/jellyfin/jellyfin-webos) (both MPL-2.0) and
 [Tailscale](https://github.com/tailscale/tailscale) (BSD-3-Clause). The licence

@@ -61,6 +61,7 @@ def jellyfin_web(web_dir, head, scripts):
 def licenses():
     """The licences ask for their text to come with the program."""
     return {
+        "licenses/tailfin.txt": (ROOT / "LICENSE").read_bytes(),
         "licenses/engine.txt": (ROOT / "build/engine/LICENSES.txt").read_bytes(),
         "licenses/jellyfin-web.txt": (ROOT / "web/jellyfin-web.LICENSE").read_bytes(),
     }
