@@ -120,8 +120,9 @@ func guard(addr string, h http.Handler) http.Handler {
 	_, port, _ := net.SplitHostPort(addr)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		origin := r.Header.Get("Origin")
-		if (r.Host != "127.0.0.1:"+port && r.Host != "localhost:"+port) ||
-			strings.HasPrefix(origin, "http://") || strings.HasPrefix(origin, "https://") {
+		// On LG the app's own page comes from proxyAddr.
+		if (r.Host != "127.0.0.1:"+port && r.Host != "localhost:"+port) || origin != "http://"+proxyAddr &&
+			(strings.HasPrefix(origin, "http://") || strings.HasPrefix(origin, "https://")) {
 			http.Error(w, "forbidden", http.StatusForbidden)
 			return
 		}

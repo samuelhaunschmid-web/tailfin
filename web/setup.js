@@ -4,7 +4,7 @@
     'use strict';
 
     var engine = window.TailfinEngine;
-    var KEY = { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, ENTER: 13, ESC: 27, BACK: 10009, IME_DONE: 65376, IME_CANCEL: 65385 };
+    var KEY = { LEFT: 37, UP: 38, RIGHT: 39, DOWN: 40, ENTER: 13, ESC: 27, BACK: 10009, BACK_LG: 461, IME_DONE: 65376, IME_CANCEL: 65385 };
 
     var $ = function (id) { return document.getElementById(id); };
     var status = null;       // latest /status reply
@@ -180,6 +180,12 @@
     }
 
     function openJellyfin(server) {
+        if (window.PalmServiceBridge) {
+            // The engine serves the web client there; see webos.js.
+            location.replace('http://127.0.0.1:18096/tailfin/index.html?tailfin=' + engine.token +
+                '&server=' + encodeURIComponent(server.id));
+            return;
+        }
         // Jellyfin's client would keep trying to sign in to the previous server.
         if (localStorage.getItem('tailfin_server') !== server.id) {
             localStorage.removeItem('jellyfin_credentials');
@@ -275,6 +281,7 @@
 
     function exit() {
         if (window.tizen) tizen.application.getCurrentApplication().exit();
+        else window.close();
     }
 
     document.addEventListener('keydown', function (e) {
@@ -289,7 +296,7 @@
             focus(i + 1);
             break;
         case KEY.IME_DONE: case KEY.IME_CANCEL: if (typing) focus(i + 1); break;
-        case KEY.ESC: case KEY.BACK:
+        case KEY.ESC: case KEY.BACK: case KEY.BACK_LG:
             if (onBack) onBack(); else exit();
             break;
         default: return;

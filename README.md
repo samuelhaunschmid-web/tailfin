@@ -1,76 +1,88 @@
 <img src="assets/icon.svg" width="64" height="64" alt="">
 
-# TizenTailscale
+# Tailfin
 
-Tailfin is a Samsung TV app that connects to Jellyfin over Tailscale, without a
-travel router or streaming stick. Tailscale and Jellyfin's own web client are in
-one package that you sideload.
-
-## Install
-
-You need a phone or computer on the same network as the TV, and a Samsung
-account.
-
-1. On the TV, open **Apps**, type `12345` on the remote, switch **Developer
-   mode** on, enter the IP address of the phone or computer, and restart the TV.
-2. Install [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung) on the
-   phone or computer, pick the TV, choose your own package and select
-   `Tailfin-<version>.wgt`. It signs the package for your TV with your Samsung
-   account. On an iPhone, Apps2Samsung itself needs a computer once.
-3. Open Tailfin, scan the code with your phone and sign in to Tailscale.
-4. Pick your Jellyfin server. If it isn't listed, enter its address.
-
-Afterwards the app opens Jellyfin directly. To change the server or sign out of
-Tailscale, press OK on **Settings** while the app says "Connecting" or "Opening".
-
-- In the Tailscale admin console, disable key expiry for `samsung-tv`.
-  Otherwise the TV asks you to sign in again when its key expires.
-- Tailscale access rules must let the TV reach the server's Jellyfin port.
-- Installing a newer version over the old one keeps both logins.
+Watch your Jellyfin on the TV from anywhere over Tailscale, without a travel
+router. You only need the phone app: choose your TV's brand, follow a few steps,
+and it puts what is needed on the TV.
 
 ## Which TVs
 
-| Tizen | TVs | Status |
-|---|---|---|
-| 5.5 to 10 | 2020 to 2026 | Every version tested on Samsung's emulators, none on a real TV |
-| 5.0 and older | 2019 and before | Not supported: these TVs don't let apps run their own programs |
+| System | Brands, for example | What the phone app does | Tested |
+|---|---|---|---|
+| Tizen 5.5 to 10 (2020 and later) | Samsung | Signs and installs Tailfin; needs a free Samsung account | Tailfin on Samsung's emulator of every version; no real TV |
+| webOS | LG | Installs Tailfin; needs a free LG developer account | Against a stand-in; no real TV |
+| Fire OS 7 and later | Fire TV sticks and TVs | Installs the official Tailscale and Jellyfin apps | Against an Android emulator; no real Fire TV |
+| Google TV, Android TV | Sony, TCL, Xiaomi, some Philips | Shows the way: both official apps are in the Play Store | |
+| tvOS | Apple TV | Shows the way: Tailscale and Swiftfin are in the App Store | |
+| VIDAA, Titan OS, Roku, Vega OS, others | Hisense, newer Philips | Explains why not: these TVs can't run Tailscale. A Google TV stick helps | |
+
+## Install
+
+1. Download `Tailfin-<version>.apk` from
+   [Releases](https://github.com/samuelhaunschmid-web/tailfin/releases) and install it on an Android phone that is on the same Wi-Fi
+   as the TV.
+2. Choose the brand and follow the steps.
+3. On the TV, scan the code with your phone and sign in to Tailscale.
+4. Pick your Jellyfin server. If it isn't listed, enter its address.
+
+Afterwards Tailfin opens Jellyfin directly. To change the server or sign out of
+Tailscale, press OK on **Settings** while it says "Connecting" or "Opening".
+
+- In the Tailscale admin console, disable key expiry for the TV.
+  Otherwise the TV asks you to sign in again when its key expires.
+- Tailscale access rules must let the TV reach the server's Jellyfin port.
+- Installing a newer version over the old one keeps both logins.
+- LG ends Developer Mode after 1000 hours and then removes the app. Tailfin
+  extends it once a day while it is in use, and the phone app can do it too.
 
 If a TV refuses to run the engine, the app shows the reason. **Diagnostics**
 shows the engine's log.
 
 ## How it works
 
-Samsung TVs have no VPN support for apps, so only this app can use the
+Samsung and LG TVs have no VPN support for apps, so only Tailfin can use the
 Tailscale connection; other apps on the TV can't.
 
 - `web/`: the setup page. `tools/package.py` adds Jellyfin's web client.
-- `service/`: a small .NET background service, because web apps can't start
-  programs. It starts the engine and restarts it when it fails.
+- `service/` (Samsung, .NET) and `webos/` (LG, Node.js): a small background
+  service, because web apps can't start programs. It starts the engine and
+  restarts it when it fails.
 - `engine/`: a Go program that runs Tailscale in userspace and forwards
   `127.0.0.1:18096` to the chosen server. The setup page controls it on port
   18097 with a token that only the app knows. It exits after 10 minutes without
   use.
+- `phone/`: the phone app, a fork of
+  [Apps2Samsung](https://github.com/Apps2Samsung/Apps2Samsung). It carries the
+  packages for Samsung and LG.
 
 Other apps on the TV could reach the Jellyfin server through port 18096. They
 would still need a Jellyfin login.
 
 ## Build
 
-Needs Docker, curl and Python 3.
+Needs Docker, curl and Python 3; the phone app also an Android SDK.
 
 ```
-./build.sh                    # the package for TVs, in dist/
+./build.sh                    # the TV packages, in dist/
 ./build.sh --emulator --test  # also for the TV emulators, and runs the tests
+phone/build.sh                # the phone app with the TV packages, in dist/
+phone/test.sh                 # its tests
 ```
 
-The package is unsigned on purpose, as every TV needs its own signature.
-Samsung's `tz` tool can't sign this kind of package once it is built;
-Apps2Samsung can.
+`phone/build.sh` makes a signing key in `~/.config/tailfin` the first time. Keep a
+copy: without it, nobody can update the app they installed.
+
+## Licence
+
+The phone app is GPL-3.0-only, like Apps2Samsung; see `phone/LICENSE` and
+`phone/NOTICE.md`.
 
 ## Bundled software
 
 [jellyfin-web](https://github.com/jellyfin/jellyfin-web) (GPL-2.0), `tizen.js`
-from [jellyfin-tizen](https://github.com/jellyfin/jellyfin-tizen) (MPL-2.0) and
+from [jellyfin-tizen](https://github.com/jellyfin/jellyfin-tizen) and `webos.js`
+from [jellyfin-webos](https://github.com/jellyfin/jellyfin-webos) (both MPL-2.0) and
 [Tailscale](https://github.com/tailscale/tailscale) (BSD-3-Clause). The licence
 texts are in the package. This is not an official Jellyfin or Tailscale app.
 

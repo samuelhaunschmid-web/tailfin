@@ -1,0 +1,20 @@
+#!/bin/sh
+# luna-send-pub -i <address> <payload>, as far as the phone app uses it. Like
+# the real one with -i, it doesn't end by itself.
+echo "$2 $3" >> /tmp/luna.log
+case $2 in
+*/dev/install)
+  file=$(echo "$3" | sed 's/.*"ipkUrl":"\([^"]*\)".*/\1/')
+  echo '{"subscribed":true,"returnValue":true}'
+  echo '{"id":"com.ares.defaultName","details":{'
+  echo '"state":"installing","progress":20}}'
+  cd /media/developer/apps
+  if ar p "$file" data.tar.gz | tar xz; then
+    echo '{"details":{"packageId":"org.tailfin.app","state":"installed"}}'
+  else
+    echo '{"details":{"errorCode":-5,"reason":"FAILED_IPKG_INSTALL","state":"install failed: FAILED"}}'
+  fi ;;
+*/launch) echo '{"returnValue":true}' ;;
+*) echo '{"returnValue":false,"errorText":"Service does not exist"}' ;;
+esac
+exec sleep 1000

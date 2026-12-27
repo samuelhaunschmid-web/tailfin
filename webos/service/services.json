@@ -1,0 +1,5 @@
+{
+    "id": "org.tailfin.app.service",
+    "description": "Runs the Tailscale engine",
+    "services": [{ "name": "org.tailfin.app.service" }]
+}

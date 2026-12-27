@@ -1,0 +1,6 @@
+{
+    "name": "org.tailfin.app.service",
+    "version": "@VERSION@",
+    "description": "Runs the Tailscale engine",
+    "main": "service.js"
+}

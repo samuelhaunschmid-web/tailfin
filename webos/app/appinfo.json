@@ -1,0 +1,15 @@
+{
+    "id": "org.tailfin.app",
+    "version": "@VERSION@",
+    "vendor": "Tailfin",
+    "type": "web",
+    "main": "index.html",
+    "title": "Tailfin",
+    "appDescription": "Jellyfin over Tailscale",
+    "icon": "icon.png",
+    "largeIcon": "largeIcon.png",
+    "bgColor": "#000b25",
+    "iconColor": "#000b25",
+    "resolution": "1920x1080",
+    "disableBackHistoryAPI": true
+}

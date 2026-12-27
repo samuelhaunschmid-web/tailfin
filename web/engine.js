@@ -5,6 +5,12 @@
 
     var API = 'http://127.0.0.1:18097';
     var lastLaunch = 0;
+    var bridge;
+
+    // On LG, Jellyfin's page has another origin than the setup page and thus
+    // its own storage; the setup page passes the token on in the address.
+    var passed = /[?&]tailfin=([0-9a-f]+)/.exec(location.search);
+    if (passed) localStorage.setItem('tailfin_token', passed[1]);
 
     // Proves to the engine that requests come from this app and not from a web
     // page in the TV's browser. The service passes it on to the engine.
@@ -24,11 +30,22 @@
     // runs already.
     // onError gets the reason when the TV refuses.
     function launch(onError) {
-        if (!window.tizen || Date.now() - lastLaunch < 5000) return;
+        var webos = window.PalmServiceBridge;
+        if (!(window.tizen || webos) || Date.now() - lastLaunch < 5000) return;
         lastLaunch = Date.now();
         function failed(e) {
             console.error('engine launch', e);
             if (onError) onError((e && (e.message || e.name)) || String(e));
+        }
+        if (webos) {
+            bridge = new webos(); // kept, or the answer may get lost
+            bridge.onservicecallback = function (text) {
+                var answer;
+                try { answer = JSON.parse(text); } catch (e) { answer = { errorText: text }; }
+                if (!answer.returnValue) failed(answer.errorText);
+            };
+            bridge.call('luna://org.tailfin.app.service/start', JSON.stringify({ token: token }));
+            return;
         }
         try {
             // Not a fixed id: installers may rename the package.
@@ -78,5 +95,5 @@
         document.addEventListener('visibilitychange', check);
     }
 
-    window.TailfinEngine = { url: url, launch: launch, request: request, requestJSON: requestJSON, watch: watch };
+    window.TailfinEngine = { token: token, url: url, launch: launch, request: request, requestJSON: requestJSON, watch: watch };
 })();

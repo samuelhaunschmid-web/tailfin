@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Builds dist/Tailfin-<version>.wgt. Needs only Docker, curl and Python 3.
+# Builds the TV packages: dist/Tailfin-<version>.wgt for Samsung and .ipk for
+# LG. The phone app that installs them is built by phone/build.sh. Needs only Docker, curl and Python 3.
 #
 #   ./build.sh              for TVs (32- and 64-bit ARM)
 #   ./build.sh --emulator   also runs on Samsung's TV emulators (x86)
@@ -70,6 +71,7 @@ if [[ $run_tests ]]; then
   # Tailscale's test helpers need its ssh feature.
   tools/go.sh go test -tags "${tags/ts_omit_ssh,/}" ./...
   tools/dotnet.sh 'cd test && dotnet run -- /engine'
+  docker run --rm -v "$PWD:/src:ro" node:22-bookworm-slim node /src/webos/test/supervisor.js /src/build/engine/engine-x86_64
 fi
 
 echo "== Service"

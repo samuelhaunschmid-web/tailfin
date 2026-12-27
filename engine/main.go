@@ -2,7 +2,7 @@
 // from it on loopback, where the Jellyfin web app in the same package can
 // reach it.
 //
-// Samsung TVs give apps no VPN API, so nothing outside this process can use the
+// TVs give apps no VPN API, so nothing outside this process can use the
 // tailnet. The engine therefore runs Tailscale in userspace (tsnet) and
 // listens on two loopback ports:
 //
@@ -37,6 +37,8 @@ var version = "dev"
 
 func main() {
 	dir := flag.String("dir", "", "directory for the Tailscale state and settings (required)")
+	web := flag.String("web", "", "also serve this directory under /tailfin/ on the proxy's address")
+	devmode := flag.String("devmode", "", "file with the token of an LG TV's Developer Mode session to extend")
 	idle := flag.Duration("idle", 10*time.Minute, "exit after this long without a request; 0 to never exit")
 	flag.Parse()
 	if *dir == "" {
@@ -58,13 +60,13 @@ func main() {
 		cancel()
 	}()
 
-	if err := run(ctx, *dir, *idle); err != nil {
+	if err := run(ctx, *dir, *web, *devmode, *idle); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
-func run(ctx context.Context, dir string, idle time.Duration) error {
+func run(ctx context.Context, dir, web, devmode string, idle time.Duration) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
@@ -98,7 +100,7 @@ func run(ctx context.Context, dir string, idle time.Duration) error {
 		return err
 	}
 	activity := newActivity()
-	proxySrv := &http.Server{Handler: activity.track(guard(proxyAddr, http.HandlerFunc(app.serveProxy)))}
+	proxySrv := &http.Server{Handler: activity.track(guard(proxyAddr, withWeb(web, http.HandlerFunc(app.serveProxy))))}
 	apiSrv := &http.Server{Handler: activity.track(guard(apiAddr, requireToken(filepath.Join(dir, "token"), app.apiHandler())))}
 
 	errc := make(chan error, 2)
@@ -106,6 +108,10 @@ func run(ctx context.Context, dir string, idle time.Duration) error {
 	go func() { errc <- apiSrv.Serve(apiLn) }()
 	nodeDone := make(chan struct{})
 	go func() { node.run(ctx); close(nodeDone) }()
+
+	if devmode != "" {
+		go keepDevMode(ctx, devmode, logs)
+	}
 
 	var idleC <-chan struct{}
 	if idle > 0 {
@@ -128,6 +134,24 @@ func run(ctx context.Context, dir string, idle time.Duration) error {
 		err = nil
 	}
 	return err
+}
+
+// withWeb serves the files in dir under /tailfin/ and leaves the rest to next.
+// LG TVs need it: there a page from the package can't load Jellyfin's web
+// client from files.
+func withWeb(dir string, next http.Handler) http.Handler {
+	if dir == "" {
+		return next
+	}
+	mux := http.NewServeMux()
+	mux.Handle("/", next)
+	files := http.StripPrefix("/tailfin/", http.FileServer(http.Dir(dir)))
+	mux.HandleFunc("/tailfin/", func(w http.ResponseWriter, r *http.Request) {
+		// Or the TV would show the old version after an update.
+		w.Header().Set("Cache-Control", "no-cache")
+		files.ServeHTTP(w, r)
+	})
+	return mux
 }
 
 // listen retries for a few seconds, because an engine from a previous launch

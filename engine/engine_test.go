@@ -470,6 +470,8 @@ func TestGuard(t *testing.T) {
 		{apiAddr, "", 200},
 		{apiAddr, "null", 200},
 		{apiAddr, "file://", 200},
+		{apiAddr, "http://" + proxyAddr, 200}, // the app's page on LG
+		{apiAddr, "http://127.0.0.1:8080", 403},
 		{apiAddr, "https://evil.example", 403},
 		{"evil.example:18097", "", 403}, // DNS rebinding
 	} {
@@ -483,6 +485,54 @@ func TestGuard(t *testing.T) {
 		if w.Code != tt.want {
 			t.Errorf("host %q origin %q: %d, want %d", tt.host, tt.origin, w.Code, tt.want)
 		}
+	}
+}
+
+func TestWithWeb(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "a.js"), []byte("file"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "proxied "+r.URL.Path) })
+	for _, tt := range []struct{ web, path, want string }{
+		{dir, "/tailfin/a.js", "file"},
+		{dir, "/a.js", "proxied /a.js"},
+		{dir, "/", "proxied /"},
+		{dir, "/tailfin/../../etc/passwd", ""},
+		{"", "/tailfin/a.js", "proxied /tailfin/a.js"},
+	} {
+		w := httptest.NewRecorder()
+		withWeb(tt.web, next).ServeHTTP(w, httptest.NewRequest("GET", tt.path, nil))
+		if got := w.Body.String(); tt.want != "" && got != tt.want || strings.Contains(got, "root:") {
+			t.Errorf("web %q, %s: %q, want %q", tt.web, tt.path, got, tt.want)
+		}
+	}
+}
+
+func TestRenewDevMode(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Query().Get("sessionToken") {
+		case "good":
+			io.WriteString(w, `{"result":"success","errorCode":"200","errorMsg":"GNL"}`)
+		case "old":
+			io.WriteString(w, `{"result":"fail","errorCode":"ERR_005","errorMsg":"Check user session"}`)
+		default:
+			io.WriteString(w, "<html>")
+		}
+	}))
+	ctx := context.Background()
+	if err := renewDevMode(ctx, srv.URL, "good"); err != nil {
+		t.Error(err)
+	}
+	if err := renewDevMode(ctx, srv.URL, "old"); err == nil || !strings.Contains(err.Error(), "Check user session") {
+		t.Error(err)
+	}
+	if err := renewDevMode(ctx, srv.URL, "x"); err == nil {
+		t.Error("no error for an unreadable answer")
+	}
+	srv.Close()
+	if err := renewDevMode(ctx, srv.URL, "secret"); err == nil || strings.Contains(err.Error(), "secret") {
+		t.Error(err)
 	}
 }
 
