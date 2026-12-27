@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only a service, no ui-application: on Tizen 6 a hybrid package with a .NET
+     UI app opens that instead of the web app. -->
+<manifest xmlns="http://tizen.org/ns/packages" package="TailfinApp" version="@VERSION@" api-version="5.5">
+  <profile name="tv" />
+  <service-application appid="TailfinApp.Engine" exec="Engine.dll" type="dotnet" multiple="false" nodisplay="true" taskmanage="false" auto-restart="false" on-boot="false" api-version="5.5">
+    <label>Tailfin engine</label>
+  </service-application>
+  <privileges>
+    <privilege>http://tizen.org/privilege/internet</privilege>
+    <privilege>http://tizen.org/privilege/network.get</privilege>
+  </privileges>
+</manifest>

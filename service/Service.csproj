@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The TV starts this as a .NET service application. It targets
+       .NET Standard 2.0 and the Tizen 5.5 API, so one build runs on every
+       runtime Samsung TVs have shipped since (.NET Core 3.x to .NET 8). The
+       TV provides the Tizen assemblies. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>Engine</AssemblyName>
+    <RootNamespace>Tailfin</RootNamespace>
+    <LangVersion>8.0</LangVersion>
+    <DebugType>none</DebugType>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="EngineService.cs;Supervisor.cs" />
+    <PackageReference Include="Tizen.NET.API6" Version="6.0.0.14995" ExcludeAssets="runtime" />
+  </ItemGroup>
+
+</Project>
